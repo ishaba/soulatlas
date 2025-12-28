@@ -1,0 +1,32 @@
+# Build output
+dist/
+
+# Dependencies
+node_modules/
+api/vendor/
+
+# Logs
+*.log
+pnpm-debug.log*
+api/logs/
+
+# Environment variables
+.env
+.env.production
+.env.local
+.env.*.local
+
+# Deployment config (contains sensitive data)
+scripts/deploy.env
+
+# API sensitive files
+api/config.php
+
+# API cache
+api/cache/
+
+# Astro cache
+.astro/
+
+# macOS
+.DS_Store

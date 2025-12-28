@@ -1,0 +1,400 @@
+---
+import { API_CONSTANTS } from "../../lib/api-constants";
+
+interface Props {
+  formId?: string;
+  title?: string;
+  showTopicSelection?: boolean;
+}
+
+const { 
+  formId = "contact-form", 
+  title = "Contact Us",
+  showTopicSelection = false 
+} = Astro.props;
+
+const MESSAGE_MAX_LENGTH = 600;
+const WARNING_THRESHOLD = 0.8;
+const ERROR_THRESHOLD = 0.9;
+---
+
+<div class="max-w-2xl mx-auto">
+  {title && <h2 class="mb-6 text-2xl font-semibold text-gray-900 dark:text-white">{title}</h2>}
+
+  <form id={formId} class="space-y-4">
+    <div>
+      <label for={`${formId}-name`} class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        Name
+      </label>
+      <input
+        type="text"
+        id={`${formId}-name`}
+        name="name"
+        required
+        class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        placeholder="Your name"
+      />
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label for={`${formId}-contact-method`} class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Contact Method
+        </label>
+        <select
+          id={`${formId}-contact-method`}
+          name="contactMethod"
+          required
+          class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        >
+          <option value="telegram" selected>Telegram</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="phone">Phone</option>
+          <option value="email">Email</option>
+        </select>
+      </div>
+
+      <div id={`${formId}-contact-details-container`}>
+        <label
+          id={`${formId}-contact-details-label`}
+          for={`${formId}-contact-details`}
+          class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+        >
+          Contact Details
+        </label>
+        <input
+          id={`${formId}-contact-details`}
+          name="contactDetails"
+          type="text"
+          placeholder="@username"
+          required
+          class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        />
+      </div>
+    </div>
+
+    {showTopicSelection && (
+      <div>
+        <label for={`${formId}-program`} class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Topic (Optional)
+        </label>
+        <select
+          id={`${formId}-program`}
+          name="program"
+          class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        >
+          <option value="">Select a topic</option>
+          <option value="general">General Inquiry</option>
+          <option value="support">Support</option>
+          <option value="feedback">Feedback</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    )}
+
+    <div>
+      <label for={`${formId}-message`} class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        Message
+      </label>
+      <div class="relative">
+        <textarea
+          id={`${formId}-message`}
+          name="message"
+          required
+          rows="6"
+          maxlength={MESSAGE_MAX_LENGTH}
+          class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+          placeholder="Your message..."
+        ></textarea>
+        <div
+          id={`${formId}-char-count`}
+          class="absolute bottom-2 right-2 text-xs text-gray-500 dark:text-gray-400 pointer-events-none"
+        >
+          0/{MESSAGE_MAX_LENGTH}
+        </div>
+      </div>
+    </div>
+
+    <button
+      type="submit"
+      class="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+    >
+      Send Message
+    </button>
+  </form>
+</div>
+
+<script define:vars={{ formId, MESSAGE_MAX_LENGTH, WARNING_THRESHOLD, ERROR_THRESHOLD, API_CONSTANTS }}>
+  /**
+   * @typedef {Record<string, string> | undefined} UtmTags
+   */
+  
+  /**
+   * @typedef {Object} MethodConfig
+   * @property {string} label
+   * @property {string} type
+   * @property {string} placeholder
+   */
+  
+  /**
+   * @typedef {Object} ApiResponse
+   * @property {"success" | "error"} status
+   * @property {string} message
+   * @property {string[]} [errors]
+   */
+
+  /**
+   * Extracts UTM parameters from URL query string
+   * @returns {UtmTags}
+   */
+  function getUtmTags() {
+    const urlParams = new URLSearchParams(window.location.search);
+    /** @type {Record<string, string>} */
+    const utmTags = {};
+
+    ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].forEach((param) => {
+      const value = urlParams.get(param);
+      if (value) {
+        utmTags[param] = value;
+      }
+    });
+
+    return Object.keys(utmTags).length > 0 ? utmTags : undefined;
+  }
+
+  /**
+   * Updates character counter display with color coding based on length
+   * @param {HTMLTextAreaElement} textarea
+   * @param {HTMLElement} display
+   */
+  function updateCharCounter(textarea, display) {
+    const currentLength = textarea.value.length;
+    display.textContent = `${currentLength}/${MESSAGE_MAX_LENGTH}`;
+
+    if (currentLength > MESSAGE_MAX_LENGTH * ERROR_THRESHOLD) {
+      display.classList.add("text-red-500");
+      display.classList.remove("text-gray-500", "text-gray-400");
+      return;
+    }
+
+    if (currentLength > MESSAGE_MAX_LENGTH * WARNING_THRESHOLD) {
+      display.classList.add("text-yellow-500");
+      display.classList.remove("text-gray-500", "text-red-500");
+      return;
+    }
+
+    display.classList.add("text-gray-500");
+    display.classList.remove("text-yellow-500", "text-red-500");
+  }
+
+  /**
+   * Updates contact details input based on selected contact method
+   * @param {string} selectedMethod
+   * @param {HTMLElement} container
+   * @param {HTMLInputElement} input
+   * @param {HTMLLabelElement} label
+   */
+  function handleContactMethodChange(selectedMethod, container, input, label) {
+    if (!selectedMethod) return;
+
+    container.classList.remove("hidden");
+    input.required = true;
+
+    /** @type {Record<string, MethodConfig>} */
+    const methodConfig = {
+      email: {
+        label: "Email",
+        type: "email",
+        placeholder: "your@email.com",
+      },
+      phone: {
+        label: "Phone",
+        type: "tel",
+        placeholder: "+1234567890",
+      },
+      whatsapp: {
+        label: "WhatsApp",
+        type: "text",
+        placeholder: "+1234567890",
+      },
+      telegram: {
+        label: "Telegram",
+        type: "text",
+        placeholder: "@username",
+      },
+    };
+
+    const config = methodConfig[selectedMethod];
+    if (!config) return;
+
+    label.textContent = config.label;
+    input.type = config.type;
+    input.placeholder = config.placeholder;
+  }
+
+  /**
+   * Handles form submission to API
+   * @param {Record<string, FormDataEntryValue>} data
+   * @param {HTMLFormElement} form
+   */
+  async function handleFormSubmission(data, form) {
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (!submitButton) return;
+
+    const originalText = submitButton.textContent;
+
+    const isLocalDevelopment = window.location.hostname === "localhost";
+    const apiUrl = isLocalDevelopment
+      ? `${API_CONSTANTS.URLS.DEV_API}${API_CONSTANTS.ENDPOINTS.SUBMIT_FORM}`
+      : `${API_CONSTANTS.URLS.PRODUCTION}${API_CONSTANTS.ENDPOINTS.SUBMIT_FORM}`;
+
+    try {
+      submitButton.disabled = true;
+      submitButton.textContent = "Sending...";
+
+      const formDataToSend = {
+        ...data,
+        pageUrl: window.location.href,
+        utmTags: getUtmTags(),
+      };
+
+      if (isLocalDevelopment) {
+        console.log("Submitting to API:", apiUrl);
+      }
+
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formDataToSend),
+      });
+
+      /** @type {ApiResponse} */
+      const result = await response.json();
+
+      if (response.ok && result.status === "success") {
+        alert("Message sent successfully!");
+        form.reset();
+
+        const charCountDisplay = document.getElementById(`${formId}-char-count`);
+        if (charCountDisplay) {
+          charCountDisplay.textContent = `0/${MESSAGE_MAX_LENGTH}`;
+        }
+
+        const contactMethodSelect = document.getElementById(`${formId}-contact-method`);
+        if (contactMethodSelect) {
+          contactMethodSelect.value = "telegram";
+          contactMethodSelect.dispatchEvent(new Event("change"));
+        }
+        return;
+      }
+
+      const errorMsg = result.message || "An error occurred";
+      if (result.errors && Array.isArray(result.errors)) {
+        alert("Validation errors:\n" + result.errors.join("\n"));
+      } else {
+        alert(errorMsg);
+      }
+    } catch (error) {
+      console.error("Form submission error:", error);
+      alert("Failed to send message. Please try again later.");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
+    }
+  }
+
+  /**
+   * Handles contact method select change event
+   * @param {Event} event
+   */
+  function handleContactMethodSelectChange(event) {
+    const select = /** @type {HTMLSelectElement} */ (event.target);
+    const container = document.getElementById(`${formId}-contact-details-container`);
+    const input = document.getElementById(`${formId}-contact-details`);
+    const label = document.getElementById(`${formId}-contact-details-label`);
+
+    if (!container || !input || !label) return;
+
+    handleContactMethodChange(select.value, container, input, label);
+  }
+
+  /**
+   * Handles message textarea input event
+   * @param {Event} event
+   */
+  function handleMessageInput(event) {
+    const textarea = /** @type {HTMLTextAreaElement} */ (event.target);
+    const display = document.getElementById(`${formId}-char-count`);
+
+    if (!display) return;
+
+    updateCharCounter(textarea, display);
+  }
+
+  /**
+   * Handles form submit event
+   * @param {Event} event
+   */
+  function handleFormSubmit(event) {
+    event.preventDefault();
+
+    const form = /** @type {HTMLFormElement | null} */ (event.target);
+    if (!form || !(form instanceof HTMLFormElement)) {
+      console.error("Form element is not valid");
+      return;
+    }
+
+    try {
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      if (!data.name || !data.contactMethod || !data.contactDetails || !data.message) {
+        alert("Please fill in all required fields");
+        return;
+      }
+
+      handleFormSubmission(data, form);
+    } catch (error) {
+      console.error("Error creating FormData:", error);
+      alert("An error occurred while processing the form");
+    }
+  }
+
+  /**
+   * Initializes contact form event listeners and state
+   */
+  function handleFormInitialization() {
+    const form = document.getElementById(formId);
+    if (!form || form.dataset.initialized === "true") {
+      return;
+    }
+    form.dataset.initialized = "true";
+
+    const contactMethodSelect = document.getElementById(`${formId}-contact-method`);
+    const contactDetailsContainer = document.getElementById(`${formId}-contact-details-container`);
+    const contactDetailsInput = document.getElementById(`${formId}-contact-details`);
+    const contactDetailsLabel = document.getElementById(`${formId}-contact-details-label`);
+    const messageTextarea = document.getElementById(`${formId}-message`);
+    const charCountDisplay = document.getElementById(`${formId}-char-count`);
+
+    if (!contactMethodSelect || !contactDetailsContainer || !contactDetailsInput || !contactDetailsLabel) {
+      return;
+    }
+
+    contactMethodSelect.addEventListener("change", handleContactMethodSelectChange);
+    handleContactMethodChange(contactMethodSelect.value, contactDetailsContainer, contactDetailsInput, contactDetailsLabel);
+
+    if (messageTextarea && charCountDisplay) {
+      messageTextarea.addEventListener("input", handleMessageInput);
+      updateCharCounter(messageTextarea, charCountDisplay);
+    }
+
+    form.addEventListener("submit", handleFormSubmit);
+  }
+
+  document.addEventListener("astro:page-load", handleFormInitialization);
+  document.addEventListener("DOMContentLoaded", handleFormInitialization);
+</script>
+

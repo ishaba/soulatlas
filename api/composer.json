@@ -1,0 +1,8 @@
+{
+  "name": "blog-project/api",
+  "description": "Image processing and form submission API",
+  "type": "project",
+  "require": {
+    "intervention/image": "^3.11"
+  }
+}

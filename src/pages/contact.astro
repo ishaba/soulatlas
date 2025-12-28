@@ -1,0 +1,16 @@
+---
+import Layout from '../components/Layout.astro';
+import ContactForm from '../components/forms/ContactForm.astro';
+---
+
+<Layout title="Contact Us" description="Have a question? Send us a message and we'll get back to you as soon as possible.">
+  <header class="mb-8">
+    <h1 class="text-4xl font-bold mb-4">Contact Us</h1>
+    <p class="text-gray-600 dark:text-gray-400">
+      Have a question? Send us a message and we'll get back to you as soon as possible.
+    </p>
+  </header>
+
+  <ContactForm formId="contact-form" title="" showTopicSelection={true} />
+</Layout>
+

@@ -1,0 +1,34 @@
+---
+import Layout from '../../components/Layout.astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+const allPosts = await getCollection('blog');
+const posts = allPosts
+  .filter((post: CollectionEntry<'blog'>) => !post.data.draft)
+  .sort((a: CollectionEntry<'blog'>, b: CollectionEntry<'blog'>) => 
+    b.data.pubDate.getTime() - a.data.pubDate.getTime()
+  );
+---
+
+<Layout title="Blog">
+  <h1 class="text-4xl font-bold mb-8">Blog</h1>
+  
+  <div class="space-y-6">
+    {posts.map((post: CollectionEntry<'blog'>) => (
+      <article class="border-b border-gray-200 dark:border-gray-700 pb-6">
+        <a href={`/blog/${post.slug}`} class="block hover:opacity-80 transition-opacity">
+          <h2 class="text-2xl font-semibold mb-2">{post.data.title}</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-2">{post.data.description}</p>
+          <time class="text-sm text-gray-500">
+            {post.data.pubDate.toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })}
+          </time>
+        </a>
+      </article>
+    ))}
+  </div>
+</Layout>
+
